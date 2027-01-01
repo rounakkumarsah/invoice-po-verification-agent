@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: app_password
+          POSTGRES_DB: invoice_agent
+        ports:
+          - 5439:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      LANGGRAPH_STRICT_MSGPACK: "true"
+      DATABASE_URL: postgresql://app:app_password@localhost:5439/invoice_agent
+      DIRECT_DATABASE_URL: postgresql://app:app_password@localhost:5439/invoice_agent
+      LLM_PROVIDER: mock
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Initialize schema and checkpointer tables
+        run: |
+          PGPASSWORD=app_password psql -h localhost -p 5439 -U app -d invoice_agent -f db/init.sql
+          python -m db.setup_checkpointer
+
+      - name: Lint with Ruff
+        run: ruff check src db evals tests
+
+      - name: Run unit, integration, HITL restart, and 25-case eval suite
+        run: pytest -v
