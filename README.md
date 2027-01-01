@@ -1,3 +1,5 @@
+[![CI](https://github.com/rounakkumarsah/invoice-po-verification-agent/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/rounakkumarsah/invoice-po-verification-agent/actions/workflows/ci.yml)
+
 # Invoice-to-PO Verification Agent
 
 Production-grade **3-way B2B invoice verification agent** (`PO + GRN + Invoice`) built with **FastAPI**, **LangGraph**, **PostgreSQL (`pgvector` + `pg_trgm` + `AsyncPostgresSaver`)**, and **Gemini API**.
